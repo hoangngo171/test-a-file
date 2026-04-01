@@ -1,0 +1,450 @@
+[
+    {
+        "id": "abf204b323a9e336",
+        "type": "tab",
+        "label": "Flow 2",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
+        "id": "6336a4770bf72a7a",
+        "type": "mqtt in",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "topic": "esp/msg",
+        "qos": "2",
+        "datatype": "auto-detect",
+        "broker": "2226bc1eaaee7c36",
+        "nl": false,
+        "rap": true,
+        "rh": 0,
+        "inputs": 0,
+        "x": 320,
+        "y": 340,
+        "wires": [
+            [
+                "fbb4e494aef6c416"
+            ]
+        ]
+    },
+    {
+        "id": "fbb4e494aef6c416",
+        "type": "function",
+        "z": "abf204b323a9e336",
+        "name": "Giám sát thông tin",
+        "func": "// ===== LẤY DỮ LIỆU =====\nlet data = msg.payload;\n\nlet temp = data.temperature;\nlet hum = data.humidity;\nlet gas = data.gas;\nlet motion = data.motion;\n\nlet now = Date.now();\nlet timeStr = new Date().toLocaleString();\n\n// ===== NGƯỠNG =====\nconst TEMP = 35;\nconst HUM = 30;\nconst GAS = 300;\n\n// ===== CHỐNG SPAM =====\nlet lastSent = flow.get(\"lastSent\") || 0;\n\n// ===== OUTPUT =====\nlet msgTemp = { payload: temp };\n\nlet msgHum = { payload: hum };\n\nlet msgGas = { payload: gas };\n\nlet msgMotion = null;\nlet msgTelegram = null;\n\n// ===== TELEGRAM =====\nlet alertMsg = \"\";\n\nif (temp > TEMP) {\n    alertMsg += \"Nhiệt độ cao: \" + temp + \"°C\\n\";\n}\nif (hum < HUM) {\n    alertMsg += \"Độ ẩm thấp: \" + hum + \"%\\n\";\n}\nif (gas > GAS) {\n    alertMsg += \"Khí gas nguy hiểm: \" + gas + \"\\n\";\n}\n\nif (alertMsg !== \"\" && (now - lastSent > 5000)) {\n\n    flow.set(\"lastSent\", now);\n\n    msgTelegram = {\n        payload: {\n            chatId: \"7851890728\",\n            type: \"message\",\n            content: \"CẢNH BÁO:\\n\" + alertMsg\n        }\n    };\n}\n\n// ===== MOTION =====\nif (motion === true) {\n\n    let motionList = flow.get(\"motionList\") || [];\n\n    motionList.unshift(timeStr);\n    motionList = motionList.slice(0, 10);\n\n    flow.set(\"motionList\", motionList);\n\n    msgMotion = {\n        payload: motionList.map((t, i) => {\n            return {\n                STT: i + 1,\n                \"Thời điểm\": t\n            };\n        })\n    };\n}\n\n// ===== RETURN 7 OUTPUT =====\nreturn [\n    msgTelegram,\n    msgTemp,         \n    msgHum,           \n    msgGas,         \n    msgMotion         \n];",
+        "outputs": 5,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 590,
+        "y": 340,
+        "wires": [
+            [
+                "d2304879eab69ea6"
+            ],
+            [
+                "d49847191c309504",
+                "ec9d919532070c15"
+            ],
+            [
+                "584d49ae6d8499da",
+                "c7458241907d1886"
+            ],
+            [
+                "91fa100ff9c71a0b"
+            ],
+            [
+                "a42d5f49bb638299"
+            ]
+        ]
+    },
+    {
+        "id": "ce259dc60741ecb5",
+        "type": "ui_switch",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "label": "Điều khiển đóng tắt",
+        "tooltip": "",
+        "group": "2f676a083df861bd",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "on/off",
+        "topicType": "msg",
+        "style": "",
+        "onvalue": "true",
+        "onvalueType": "bool",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "false",
+        "offvalueType": "bool",
+        "officon": "",
+        "offcolor": "",
+        "animate": false,
+        "className": "",
+        "x": 330,
+        "y": 640,
+        "wires": [
+            [
+                "84d4d7708451908c"
+            ]
+        ]
+    },
+    {
+        "id": "84d4d7708451908c",
+        "type": "mqtt out",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "topic": "on/off",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "2226bc1eaaee7c36",
+        "x": 590,
+        "y": 640,
+        "wires": []
+    },
+    {
+        "id": "d2304879eab69ea6",
+        "type": "telegram sender",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "bot": "7a5a8c8d1ddc0a99",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 970,
+        "y": 200,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "d49847191c309504",
+        "type": "ui_gauge",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "group": "7c78208912f0f237",
+        "order": 2,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Nhiệt độ",
+        "label": "units",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "60",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 860,
+        "y": 300,
+        "wires": []
+    },
+    {
+        "id": "584d49ae6d8499da",
+        "type": "ui_gauge",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "group": "7c78208912f0f237",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Độ ẩm",
+        "label": "units",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "60",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 850,
+        "y": 420,
+        "wires": []
+    },
+    {
+        "id": "ec9d919532070c15",
+        "type": "ui_chart",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "group": "7c78208912f0f237",
+        "order": 4,
+        "width": 6,
+        "height": 4,
+        "label": "Biểu đồ nhiệt độ",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 880,
+        "y": 340,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "c7458241907d1886",
+        "type": "ui_chart",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "group": "7c78208912f0f237",
+        "order": 3,
+        "width": 6,
+        "height": 4,
+        "label": "Biểu đồ độ ẩm",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 880,
+        "y": 480,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "91fa100ff9c71a0b",
+        "type": "ui_gauge",
+        "z": "abf204b323a9e336",
+        "name": "",
+        "group": "7c78208912f0f237",
+        "order": 6,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Khí Gas",
+        "label": "units",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "600",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 860,
+        "y": 540,
+        "wires": []
+    },
+    {
+        "id": "a42d5f49bb638299",
+        "type": "ui_table",
+        "z": "abf204b323a9e336",
+        "group": "7c78208912f0f237",
+        "name": "Phát hiện chuyển động",
+        "order": 7,
+        "width": 6,
+        "height": 4,
+        "columns": [
+            {
+                "field": "STT",
+                "title": "STT",
+                "width": "",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            },
+            {
+                "field": "Thời điểm",
+                "title": "Thời điểm",
+                "width": "",
+                "align": "left",
+                "formatter": "plaintext",
+                "formatterParams": {
+                    "target": "_blank"
+                }
+            }
+        ],
+        "outputs": 0,
+        "cts": false,
+        "x": 900,
+        "y": 600,
+        "wires": []
+    },
+    {
+        "id": "b9956e4522059cb3",
+        "type": "ui_spacer",
+        "z": "abf204b323a9e336",
+        "name": "spacer",
+        "group": "7c78208912f0f237",
+        "order": 5,
+        "width": 12,
+        "height": 1
+    },
+    {
+        "id": "2226bc1eaaee7c36",
+        "type": "mqtt-broker",
+        "name": "MQTT_Broker1",
+        "broker": "d79aa9ba57744096821ace0176761411.s1.eu.hivemq.cloud",
+        "port": "8883",
+        "tls": "",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": true,
+        "protocolVersion": 4,
+        "keepalive": 60,
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthRetain": "false",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closeQos": "0",
+        "closeRetain": "false",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willRetain": "false",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "2f676a083df861bd",
+        "type": "ui_group",
+        "name": "Điều khiển ON/OFF",
+        "tab": "97224c8e68bfd5a9",
+        "order": 2,
+        "disp": true,
+        "width": 6,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "7a5a8c8d1ddc0a99",
+        "type": "telegram bot",
+        "botname": "IoT_Bot",
+        "usernames": "",
+        "chatids": "7851890728",
+        "baseapiurl": "",
+        "testenvironment": false,
+        "updatemode": "polling",
+        "pollinterval": 300,
+        "usesocks": false,
+        "sockshost": "",
+        "socksprotocol": "socks5",
+        "socksport": 6667,
+        "socksusername": "anonymous",
+        "sockspassword": "",
+        "bothost": "",
+        "botpath": "",
+        "localbothost": "0.0.0.0",
+        "localbotport": 8443,
+        "publicbotport": 8443,
+        "privatekey": "",
+        "certificate": "",
+        "useselfsignedcertificate": false,
+        "sslterminated": false,
+        "verboselogging": false
+    },
+    {
+        "id": "7c78208912f0f237",
+        "type": "ui_group",
+        "name": "Giám sát thông tin",
+        "tab": "97224c8e68bfd5a9",
+        "order": 1,
+        "disp": true,
+        "width": 12,
+        "collapse": false,
+        "className": ""
+    },
+    {
+        "id": "97224c8e68bfd5a9",
+        "type": "ui_tab",
+        "name": "Giám sát và điều khiển v2",
+        "icon": "dashboard",
+        "order": 2,
+        "disabled": false,
+        "hidden": false
+    },
+    {
+        "id": "b7639d2602ee75ee",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6",
+            "node-red-contrib-telegrambot": "17.1.3",
+            "node-red-node-ui-table": "0.4.5"
+        }
+    }
+]
